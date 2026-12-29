@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les syllabes (1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fdfeff;
+    --line: #d3dcf0;
+    --margin: #ec8a93;
+    --ink: #1d2b64;
+    --ink-soft: #5a6694;
+    --ok: #2a8a58;
+    --ok-bg: #e3f4ea;
+    --warn: #d2691e;
+    --slot: #f2f5fc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Andika", "Trebuchet MS", Verdana, sans-serif;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(to right, transparent 47px, var(--margin) 47px, var(--margin) 49px, transparent 49px),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--line) 31px, var(--line) 32px);
+    min-height: 100vh;
+    padding: 24px 16px 48px 64px;
+  }
+  main { max-width: 1040px; margin: 0 auto; }
+  .retour { display: inline-block; margin-bottom: 10px; color: var(--ink-soft); font-weight: 700; }
+  .retour:hover { color: var(--ink); }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: 0 0 4px; }
+  .consigne { margin: 0 0 20px; font-size: 1.1rem; color: var(--ink-soft); max-width: 62ch; }
+
+  #fiches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; }
+  .fiche {
+    display: flex; align-items: center; gap: 16px;
+    background: #fff; border: 2px solid var(--ink); border-radius: 14px;
+    box-shadow: 0 4px 0 var(--ink); padding: 12px 16px;
+  }
+  .fiche.fait { border-color: var(--ok); box-shadow: 0 4px 0 var(--ok); background: var(--ok-bg); }
+
+  .icone {
+    flex: none; display: flex; align-items: center; justify-content: center;
+    width: 1.5em; height: 1.5em; padding: 0;
+    font-size: clamp(2.6rem, 8vw, 3.6rem); line-height: 1;
+    background: #fff; border: 2px solid var(--line); border-radius: 14px; cursor: pointer;
+  }
+  .icone:hover { border-color: var(--ink); }
+  .icone svg { width: 1em; height: 1em; }
+
+  .corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .slots, .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tiles { min-height: 2.3em; padding-top: 10px; border-top: 2px dotted var(--line); }
+
+  .slot, .tile, .ghost {
+    font: 700 clamp(1.3rem, 4vw, 2rem) "Andika", sans-serif;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-user-select: none;
+  }
+  .slot {
+    min-width: 2.6em; height: 1.9em; padding: 0 .5em;
+    background: var(--slot); border: 2px dashed var(--ink-soft); color: var(--ok); cursor: pointer;
+  }
+  .slot.over { border-color: var(--ink); background: #e4eafb; }
+  .slot.done { background: #fff; border: 2px solid var(--ok); }
+  .slot.shake, .tile.shake { animation: shake .35s; }
+  .slot.shake { border-color: var(--warn); }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .tile {
+    height: 1.9em; padding: 0 .7em; color: var(--ink);
+    background: #fff; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink);
+    cursor: grab; touch-action: none;
+  }
+  .tile.selected { background: #fff3c4; outline: 3px solid var(--warn); outline-offset: 1px; }
+  .tile.dragging { opacity: .35; }
+  .ghost {
+    position: fixed; z-index: 99; pointer-events: none;
+    background: #fff3c4; border: 2px solid var(--ink); color: var(--ink);
+    box-shadow: 0 8px 18px rgba(29,43,100,.3);
+  }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 24px; }
+  .action {
+    display: inline-block; text-decoration: none;
+    font: 700 1rem "Andika", sans-serif; color: var(--ink);
+    background: #fff; border: 2px solid var(--ink); border-radius: 999px;
+    padding: 10px 18px; cursor: pointer;
+  }
+  .action:hover { background: #eef2ff; }
+  .suivant[aria-disabled="true"] { opacity: .4; pointer-events: none; border-style: dashed; }
+  .suivant.pret { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .suivant.pret:hover { background: #237548; }
+  .action:focus-visible, .icone:focus-visible, .slot:focus-visible, .tile:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+  #score { font-weight: 700; margin-left: auto; }
+  #msg { min-height: 1.6em; margin: 14px 0 0; font-size: 1.15rem; font-weight: 700; }
+  #msg.ok { color: var(--ok); }
+  #msg.warn { color: var(--warn); }
+
+  @media (max-width: 700px) {
+    body { padding-left: 24px; background-position: -20px 0, 0 0; }
+    .fiche { gap: 10px; padding: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slot.shake, .tile.shake { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="retour" href="index.html">← Retour au sommaire</a>
+  <h1>Les syllabes (1)</h1>
+  <p class="consigne">Touche l’image pour entendre le mot. Glisse les syllabes dans les cases, dans le bon ordre, pour écrire le mot.</p>
+
+  <div id="fiches" aria-label="Les mots à reconstituer"></div>
+
+  <p id="msg" role="status" aria-live="polite"></p>
+
+  <div class="bar">
+    <button class="action" id="reset" type="button">Mélanger à nouveau</button>
+    <!-- Adresse de l’exercice suivant : modifiez le href ci-dessous -->
+    <a class="action suivant" id="suivant" href="10-syllabes-2.html" aria-disabled="true" tabindex="-1">Exercice suivant →</a>
+    <span id="score"></span>
+  </div>
+</main>
+
+<script>
+(() => {
+  // Les mots de l’exercice : modifiez cette liste pour changer la fiche.
+  // « syllabes » : les syllabes dans le bon ordre (elles seront mélangées à l’écran).
+  const MOTS = [
+    { mot: "vélo", icone: "🚲", syllabes: ["vé", "lo"] },
+    { mot: "café", icone: "☕", syllabes: ["ca", "fé"] },
+    { mot: "euro", icone: "💶", syllabes: ["eu", "ro"] },
+    { mot: "livre", icone: "📖", syllabes: ["li", "vre"] },
+    { mot: "bébé", icone: "👶", syllabes: ["bé", "bé"] }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const zone = $("fiches"), msg = $("msg"), score = $("score");
+  let etats = [], selected = null, faits = 0;
+
+  /* ---------- Synthèse vocale ---------- */
+  let frVoice = null;
+  function pickVoice() {
+    const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    frVoice = voices.find(v => v.lang === "fr-FR") || voices.find(v => v.lang.startsWith("fr")) || null;
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+  function speak(texte) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texte);
+    u.lang = "fr-FR";
+    u.rate = 0.8;
+    if (frVoice) u.voice = frVoice;
+    speechSynthesis.speak(u);
+  }
+  function say(text, type) { msg.textContent = text; msg.className = type || ""; }
+
+  function shake(el) {
+    el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+    setTimeout(() => el.classList.remove("shake"), 400);
+  }
+
+  function melanger(syl) {
+    const a = syl.slice();
+    const variable = new Set(syl).size > 1;
+    let essais = 0;
+    do {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      essais++;
+    } while (variable && a.every((x, i) => x === syl[i]) && essais < 50);
+    return a;
+  }
+
+  /* ---------- Construction ---------- */
+  function build() {
+    zone.innerHTML = ""; etats = []; selected = null; faits = 0;
+    MOTS.forEach((m, w) => {
+      const fiche = document.createElement("section");
+      fiche.className = "fiche";
+
+      const ic = document.createElement("button");
+      ic.type = "button"; ic.className = "icone";
+      ic.innerHTML = m.icone;
+      ic.setAttribute("aria-label", "Écouter le mot " + (w + 1));
+      ic.addEventListener("click", () => speak(m.mot));
+
+      const corps = document.createElement("div"); corps.className = "corps";
+      const slots = document.createElement("div"); slots.className = "slots";
+      const tiles = document.createElement("div"); tiles.className = "tiles";
+
+      m.syllabes.forEach((s, i) => {
+        const sl = document.createElement("div");
+        sl.className = "slot"; sl.dataset.w = w; sl.dataset.i = i; sl.tabIndex = 0;
+        sl.setAttribute("aria-label", "Mot " + (w + 1) + ", syllabe " + (i + 1));
+        sl.addEventListener("click", () => {
+          if (!sl.classList.contains("done") && selected) tryPlace(selected, sl);
+        });
+        sl.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sl.click(); }
+        });
+        slots.appendChild(sl);
+      });
+
+      melanger(m.syllabes).forEach(s => {
+        const t = document.createElement("button");
+        t.type = "button"; t.className = "tile"; t.textContent = s; t.dataset.w = w;
+        enableDrag(t);
+        tiles.appendChild(t);
+      });
+
+      corps.append(slots, tiles);
+      fiche.append(ic, corps);
+      zone.appendChild(fiche);
+      etats.push({ fait: 0, fiche });
+    });
+  }
+
+  function updateScore() {
+    score.textContent = faits + " / " + MOTS.length + " mots reconstitués";
+    const suivant = $("suivant"), fini = faits === MOTS.length;
+    suivant.setAttribute("aria-disabled", fini ? "false" : "true");
+    suivant.tabIndex = fini ? 0 : -1;
+    suivant.classList.toggle("pret", fini);
+    if (fini) say("Bravo ! Tous les mots sont reconstitués. Tu peux passer à l’exercice suivant.", "ok");
+  }
+
+  function reset() { build(); updateScore(); say(""); }
+
+  /* ---------- Placement ---------- */
+  function tryPlace(tile, slot) {
+    const w = Number(slot.dataset.w), i = Number(slot.dataset.i);
+    if (slot.classList.contains("done")) return false;
+    if (Number(tile.dataset.w) !== w) {
+      shake(slot); shake(tile);
+      say("Cette syllabe appartient à un autre mot.", "warn");
+      return false;
+    }
+    const attendu = MOTS[w].syllabes[i];
+    if (tile.textContent === attendu) {
+      slot.textContent = attendu;
+      slot.classList.add("done");
+      tile.remove();
+      selected = null;
+      say("");
+      etats[w].fait++;
+      if (etats[w].fait === MOTS[w].syllabes.length) {
+        etats[w].fiche.classList.add("fait");
+        faits++;
+        speak(MOTS[w].mot);
+        say("Bien joué ! Le mot est « " + MOTS[w].mot + " ».", "ok");
+        updateScore();
+      }
+      return true;
+    }
+    shake(slot); shake(tile);
+    say("Ce n’est pas la bonne syllabe pour cette case. Essaie encore.", "warn");
+    return false;
+  }
+
+  /* ---------- Glisser-déposer (souris, doigt, stylet) + simple clic ---------- */
+  function enableDrag(tile) {
+    let startX, startY, ghost = null, moved = false, over = null;
+
+    tile.addEventListener("pointerdown", e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      startX = e.clientX; startY = e.clientY; moved = false;
+      tile.setPointerCapture(e.pointerId);
+    });
+
+    tile.addEventListener("pointermove", e => {
+      if (!tile.hasPointerCapture(e.pointerId)) return;
+      if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+        moved = true;
+        const r = tile.getBoundingClientRect();
+        ghost = document.createElement("div");
+        ghost.className = "ghost";
+        ghost.textContent = tile.textContent;
+        ghost.style.width = r.width + "px"; ghost.style.height = r.height + "px";
+        document.body.appendChild(ghost);
+        tile.classList.add("dragging");
+      }
+      if (moved) {
+        ghost.style.left = (e.clientX - ghost.offsetWidth / 2) + "px";
+        ghost.style.top = (e.clientY - ghost.offsetHeight / 2) + "px";
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const slot = el && el.closest(".slot");
+        if (over && over !== slot) over.classList.remove("over");
+        over = slot && !slot.classList.contains("done") ? slot : null;
+        if (over) over.classList.add("over");
+      }
+    });
+
+    const end = e => {
+      if (!tile.hasPointerCapture(e.pointerId)) return;
+      tile.releasePointerCapture(e.pointerId);
+      if (moved) {
+        if (ghost) ghost.remove();
+        ghost = null;
+        tile.classList.remove("dragging");
+        if (over) {
+          over.classList.remove("over");
+          tryPlace(tile, over);
+        }
+        over = null;
+      } else if (e.type === "pointerup") {
+        // simple clic : sélectionner la syllabe, puis toucher la case voulue
+        document.querySelectorAll(".tile.selected").forEach(t => t.classList.remove("selected"));
+        const was = selected === tile;
+        selected = was ? null : tile;
+        if (selected) { tile.classList.add("selected"); say("Touche maintenant la case où elle va, ou glisse-la."); }
+        else say("");
+      }
+    };
+    tile.addEventListener("pointerup", end);
+    tile.addEventListener("pointercancel", end);
+    tile.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        document.querySelectorAll(".tile.selected").forEach(t => t.classList.remove("selected"));
+        selected = tile; tile.classList.add("selected");
+      }
+    });
+  }
+
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>
